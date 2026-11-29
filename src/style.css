@@ -1,0 +1,35 @@
+:root {
+  --color-superficie: #08140e;
+  --color-superficie-2: #0f2419;
+  --color-superficie-vidrio: rgba(16, 40, 28, 0.85);
+  --color-texto: #f2f7f3;
+  --color-texto-tenue: #9fb8a8;
+  --color-primario: #f5b82e;
+  --color-primario-texto: #1a1200;
+  --color-secundario: #1e4d35;
+  --color-acento: #ff6b1a;
+  --color-borde: #3b6b50;
+  --color-borde-vibrante: #6ee7b7;
+  --color-exito: #22c55e;
+  --color-error: #dc2626;
+
+  --fuente-titulo: 'Sofia Sans Semi Condensed', sans-serif;
+  --fuente-cuerpo: 'Afacad Flux', sans-serif;
+  --fuente-stat: 'Source Code Pro', monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: radial-gradient(circle at 50% 0%, #163a26 0%, #08140e 60%, #040a07 100%);
+  color: var(--color-texto);
+  font-family: var(--fuente-cuerpo);
+}
+
+button {
+  font-family: inherit;
+}
