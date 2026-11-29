@@ -1,8 +1,4 @@
 <script setup>
-// AVANCE 3: el combate completo ya funciona (ataque, defensa, HP, eliminación
-// y rondas). Lo único que falta es la pantalla final "bonita" con confeti
-// (componente PantallaFinal.vue): por ahora se muestra un aviso sencillo
-// cuando termina la partida. Eso queda para la entrega final.
 import { useBatalla } from './composables/useBatalla.js'
 import EncabezadoBatalla from './components/EncabezadoBatalla.vue'
 import InspectorPokemon from './components/InspectorPokemon.vue'
@@ -41,8 +37,6 @@ const {
 <template>
   <div class="escenario" :class="{ 'escenario--sacudida': sacudida }">
     <main class="contenedor">
-      <p class="aviso">🚧 Proyecto en construcción — Avance 3: combate completo. Falta la pantalla final definitiva.</p>
-
       <EncabezadoBatalla
         :ronda="ronda"
         :vivos-p1="vivosP1"
@@ -115,11 +109,8 @@ const {
         </div>
       </section>
 
-      <!-- TODO (entrega final): reemplazar este aviso por el componente
-           PantallaFinal.vue, con confeti y animación de campeón. -->
       <section v-else class="final-pendiente">
         <h2>🏆 ¡Jugador {{ ganador }} gana la partida!</h2>
-        <p>Pantalla final con confeti: pendiente por construir.</p>
         <p class="final-pendiente__sobrevivientes">
           Sobrevivientes: {{ sobrevivientes.map((p) => p.name).join(', ') }}
         </p>
@@ -143,15 +134,6 @@ const {
   display: flex;
   flex-direction: column;
   gap: 14px;
-}
-
-.aviso {
-  margin: 0;
-  padding: 8px 14px;
-  border-radius: 10px;
-  background: rgba(245, 184, 46, 0.12);
-  border: 1px solid var(--color-primario);
-  width: fit-content;
 }
 
 .escenario--sacudida {
