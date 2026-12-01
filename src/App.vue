@@ -4,6 +4,7 @@ import EncabezadoBatalla from './components/EncabezadoBatalla.vue'
 import InspectorPokemon from './components/InspectorPokemon.vue'
 import Luchador from './components/Luchador.vue'
 import PanelEstadisticas from './components/PanelEstadisticas.vue'
+import PantallaFinal from './components/PantallaFinal.vue'
 
 const {
   p1Team,
@@ -19,6 +20,7 @@ const {
   ganador,
   mostrarChoque,
   sacudida,
+  animarReparto,
   pokemonInspeccionado,
   estadoCombateTexto,
   bannerKey,
@@ -36,6 +38,11 @@ const {
 
 <template>
   <div class="escenario" :class="{ 'escenario--sacudida': sacudida }">
+    <div class="fondo" aria-hidden="true">
+      <div class="fondo__velo-arriba"></div>
+      <div class="fondo__velo-abajo"></div>
+    </div>
+
     <main class="contenedor">
       <EncabezadoBatalla
         :ronda="ronda"
@@ -47,7 +54,7 @@ const {
         :idx-p2="p2Idx"
         :eliminados-p1="p1Eliminados"
         :eliminados-p2="p2Eliminados"
-        :animar="false"
+        :animar="animarReparto"
         @seleccionar="abrirInspector"
       />
 
@@ -109,13 +116,12 @@ const {
         </div>
       </section>
 
-      <section v-else class="final-pendiente">
-        <h2>🏆 ¡Jugador {{ ganador }} gana la partida!</h2>
-        <p class="final-pendiente__sobrevivientes">
-          Sobrevivientes: {{ sobrevivientes.map((p) => p.name).join(', ') }}
-        </p>
-        <button type="button" class="boton boton--primario" @click="repartirEquipos(true)">Nueva partida</button>
-      </section>
+      <PantallaFinal
+        v-else
+        :ganador-etiqueta="`Jugador ${ganador}`"
+        :sobrevivientes="sobrevivientes"
+        @nueva-partida="repartirEquipos(true)"
+      />
     </main>
   </div>
 </template>
@@ -126,14 +132,41 @@ const {
   min-height: 100vh;
   padding: 16px;
   transition: transform 0.05s linear;
+  overflow: hidden;
+}
+
+
+.fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: url('/images/fondo-pradera.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.fondo__velo-arriba {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 180px;
+  background: linear-gradient(to bottom, rgba(8, 20, 14, 0.75), transparent);
+}
+
+.fondo__velo-abajo {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 260px;
+  background: linear-gradient(to top, rgba(8, 20, 14, 0.92), rgba(8, 20, 14, 0.35) 55%, transparent);
 }
 
 .contenedor {
-  max-width: 1100px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  position: relative;
+  z-index: 1;
 }
 
 .escenario--sacudida {
@@ -157,6 +190,14 @@ const {
   80% {
     transform: translate(3px, 2px);
   }
+}
+
+.contenedor {
+  max-width: 1100px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
 .arena {
@@ -271,6 +312,18 @@ const {
   border: 1px solid rgba(110, 231, 183, 0.4);
   font-size: 0.9rem;
   text-align: center;
+  animation: aparecerBanner 0.4s ease-out both;
+}
+
+@keyframes aparecerBanner {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .paneles {
@@ -283,22 +336,5 @@ const {
   .paneles {
     grid-template-columns: 1fr 1fr;
   }
-}
-
-.final-pendiente {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding: 32px 16px;
-  text-align: center;
-  border: 1px dashed var(--color-primario);
-  border-radius: 16px;
-  background: rgba(8, 20, 14, 0.6);
-}
-
-.final-pendiente__sobrevivientes {
-  color: var(--color-texto-tenue);
-  font-size: 0.9rem;
 }
 </style>
