@@ -1,4 +1,4 @@
-// Colores por tipo de Pokémon, usados en las "píldoras" de tipo y debilidad.
+// Colores para cada tipo de Pokémon
 const COLORES_TIPO = {
   Agua: { fondo: '#0ea5e9', borde: '#7dd3fc', texto: '#ffffff' },
   Fuego: { fondo: '#ea580c', borde: '#fdba74', texto: '#ffffff' },
@@ -22,16 +22,16 @@ const COLORES_TIPO = {
 
 const COLOR_POR_DEFECTO = { fondo: '#334155', borde: '#94a3b8', texto: '#ffffff' }
 
-// Una etiqueta viene como "🔥 Fuego"; esta función extrae el nombre del tipo.
 function nombreTipo(etiqueta) {
   return etiqueta.split(' ').slice(1).join(' ')
 }
 
+// Da el color de un tipo para pintar texto o íconos
 export function colorDeTipo(etiqueta) {
   return COLORES_TIPO[nombreTipo(etiqueta)] || COLOR_POR_DEFECTO
 }
 
-// Gradientes usados en las barras de estadísticas, uno por "familia" de tipo.
+// Colores para las barras de estadísticas
 const GRADIENTES_ESTADISTICA = {
   fire: 'linear-gradient(90deg, #ff5722, #ffb300)',
   electric: 'linear-gradient(90deg, #facc15, #fef08a)',
@@ -40,6 +40,9 @@ const GRADIENTES_ESTADISTICA = {
   dragon: 'linear-gradient(90deg, #8b5cf6, #f472b6)',
 }
 
+// Da el degradado de color según el tipo del Pokémon
 export function gradienteCss(clave) {
+  const colorTipo = COLORES_TIPO[clave]
+  if (colorTipo) return `linear-gradient(90deg, ${colorTipo.fondo}, ${colorTipo.borde})`
   return GRADIENTES_ESTADISTICA[clave] || GRADIENTES_ESTADISTICA.fire
 }

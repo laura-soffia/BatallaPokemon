@@ -10,6 +10,7 @@ defineEmits(['cerrar'])
 
 const gradiente = computed(() => (props.pokemon ? gradienteCss(props.pokemon.gradient) : ''))
 
+// Pasa el valor a porcentaje para la barra
 function porcentajeDe(stat) {
   return Math.min(100, Math.round((stat.value / stat.max) * 100))
 }

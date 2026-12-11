@@ -29,7 +29,6 @@ defineEmits(['seleccionar'])
       >
         <img :src="p.img" :alt="p.name" class="miniatura__img" :class="{ 'miniatura__img--eliminada': eliminados.includes(i) }" />
         <span class="miniatura__nombre" :class="{ 'miniatura__nombre--eliminada': eliminados.includes(i) }">{{ p.name }}</span>
-        <span v-if="eliminados.includes(i)" class="miniatura__cruz" aria-label="Eliminado">❌</span>
       </button>
     </div>
   </div>
@@ -70,17 +69,18 @@ defineEmits(['seleccionar'])
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 999px;
+  border-radius: 7px;
   border: 1px solid var(--color-borde);
   background: rgba(8, 20, 14, 0.7);
   color: var(--color-texto);
   cursor: pointer;
-  transition: transform 0.15s ease, border-color 0.15s ease;
+  transition: transform 0.2s var(--ease-natural), border-color 0.2s ease, box-shadow 0.2s var(--ease-natural);
 }
 
 .miniatura:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.03);
   border-color: var(--color-primario);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
 }
 
 .miniatura--activa {

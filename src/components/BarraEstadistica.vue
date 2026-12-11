@@ -49,11 +49,23 @@ defineProps({
 }
 
 .fila-stat__relleno {
+  position: relative;
   height: 100%;
   border-radius: 999px;
   transform-origin: left center;
-  transition: width 1.1s ease-in-out, background-color 0.6s ease-in-out;
-  animation: crecer 0.6s ease-out both;
+  transition: width 1.1s var(--ease-natural), background-color 0.6s ease-in-out;
+  animation: crecer 0.6s var(--ease-natural) both;
+  overflow: hidden;
+}
+
+.fila-stat__relleno::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.55) 48%, transparent 66%);
+  transform: translateX(-120%);
+  animation: destelloBarra 1.4s ease-out both;
+  animation-delay: inherit;
 }
 
 @keyframes crecer {
@@ -62,6 +74,23 @@ defineProps({
   }
   to {
     transform: scaleX(1);
+  }
+}
+
+@keyframes destelloBarra {
+  0% {
+    transform: translateX(-120%);
+  }
+  60%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fila-stat__relleno,
+  .fila-stat__relleno::after {
+    animation: none;
   }
 }
 

@@ -1,19 +1,12 @@
 import { reactive, ref, computed, onUnmounted } from 'vue'
-import { POKEMON_POOL } from '../data/pokemon.js'
+import { obtenerPokemonAlAzar } from '../data/pokeApi.js'
 
-function barajar(lista) {
-  const copia = [...lista]
-  for (let i = copia.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1))
-    ;[copia[i], copia[j]] = [copia[j], copia[i]]
-  }
-  return copia
-}
-
+// Busca el valor de una estadística por su nombre
 function obtenerStat(pokemon, nombre) {
   return pokemon.stats.find((s) => s.label === nombre).value
 }
 
+// Crea el estado inicial de un luchador
 function estadoInicialLuchador(etiquetaJugador) {
   return {
     pokemon: null,
@@ -42,8 +35,9 @@ export function useBatalla() {
   const sacudida = ref(false)
   const animarReparto = ref(false)
   const pokemonInspeccionado = ref(null)
-  const estadoCombateTexto = ref('Pulsa ¡Pelear! para iniciar la Ronda 1')
+  const estadoCombateTexto = ref('Buscando Pokémon al azar en la Pokédex...')
   const bannerKey = ref(0)
+  const cargandoEquipos = ref(false)
 
   const estadoP1 = reactive(estadoInicialLuchador('Jugador 1'))
   const estadoP2 = reactive(estadoInicialLuchador('Jugador 2'))
@@ -51,12 +45,14 @@ export function useBatalla() {
   let ultimosRepartidos = new Set()
   let temporizadores = []
 
+  // Guarda un setTimeout para poder cancelarlo después
   function programar(fn, ms) {
     const id = setTimeout(fn, ms)
     temporizadores.push(id)
     return id
   }
 
+  // Cancela todos los setTimeout guardados
   function limpiarTemporizadores() {
     temporizadores.forEach(clearTimeout)
     temporizadores = []
@@ -65,15 +61,13 @@ export function useBatalla() {
   const vivosP1 = computed(() => 5 - p1Eliminados.value.length)
   const vivosP2 = computed(() => 5 - p2Eliminados.value.length)
 
-  const sobrevivientes = computed(() => {
-    if (!ganador.value) return []
-    const equipo = ganador.value === 1 ? p1Team.value : p2Team.value
-    const eliminados = ganador.value === 1 ? p1Eliminados.value : p2Eliminados.value
-    return equipo.filter((_, i) => !eliminados.includes(i))
+  // Pokémon que ganó la última ronda
+  const campeon = computed(() => {
+    if (!ganador.value) return null
+    return ganador.value === 1 ? estadoP1.pokemon : estadoP2.pokemon
   })
 
-  // Deja el panel de un luchador en su estado "de reposo": HP al máximo,
-  // sin resultado de ronda anterior y con el nombre del jugador en la insignia.
+  // Pone al luchador en su estado normal, con el HP al máximo
   function restablecerVisual(estado, etiquetaJugador) {
     estado.hpActual = obtenerStat(estado.pokemon, 'HP')
     estado.hpPorcentaje = 100
@@ -81,8 +75,7 @@ export function useBatalla() {
     estado.badge = etiquetaJugador
   }
 
-  // Igual que restablecerVisual, pero además cambia el Pokémon activo
-  // y dispara la animación de entrada (se usa al enviar un Pokémon nuevo).
+  // Cambia el Pokémon activo y hace la animación de entrada
   function sincronizarLuchador(estado, pokemon, etiquetaJugador) {
     estado.pokemon = pokemon
     restablecerVisual(estado, etiquetaJugador)
@@ -90,25 +83,31 @@ export function useBatalla() {
     estado.animKey++
   }
 
-  function repartirEquipos(animar = true, emparejamientoInicial = false) {
+  async function repartirEquipos(animar = true) {
     limpiarTemporizadores()
     peleando.value = false
     partidaIniciada.value = false
+    const esPrimerReparto = !estadoP1.pokemon
+    cargandoEquipos.value = true
+    // Solo mostramos el mensaje de carga la primera vez
+    estadoCombateTexto.value = esPrimerReparto ? 'Buscando 10 Pokémon al azar en la Pokédex...' : ''
+    bannerKey.value++
 
-    if (emparejamientoInicial) {
-      const dragonite = POKEMON_POOL.find((p) => p.name === 'Dragonite')
-      const pikachu = POKEMON_POOL.find((p) => p.name === 'Pikachu')
-      const resto = barajar(POKEMON_POOL.filter((p) => p.name !== 'Dragonite' && p.name !== 'Pikachu'))
-      p1Team.value = [dragonite, ...resto.slice(0, 4)]
-      p2Team.value = [pikachu, ...resto.slice(4, 8)]
-    } else {
-      const disponibles = POKEMON_POOL.filter((p) => !ultimosRepartidos.has(p.name))
-      const fuente = disponibles.length >= 10 ? disponibles : POKEMON_POOL
-      const mezclados = barajar(fuente)
-      p1Team.value = mezclados.slice(0, 5)
-      p2Team.value = mezclados.slice(5, 10)
+    let equipo
+    try {
+      // Pide Pokémon al azar a la PokeAPI
+      equipo = await obtenerPokemonAlAzar(10, ultimosRepartidos)
+      ultimosRepartidos = new Set(equipo.map((p) => p.id))
+    } catch (error) {
+      console.error('No se pudo conectar con la PokeAPI:', error)
+      cargandoEquipos.value = false
+      estadoCombateTexto.value = '❌ No se pudo conectar con la PokeAPI. Revisa tu conexión e inténtalo de nuevo.'
+      bannerKey.value++
+      return
     }
-    ultimosRepartidos = new Set([...p1Team.value, ...p2Team.value].map((p) => p.name))
+
+    p1Team.value = equipo.slice(0, 5)
+    p2Team.value = equipo.slice(5, 10)
 
     p1Idx.value = 0
     p2Idx.value = 0
@@ -125,9 +124,8 @@ export function useBatalla() {
     sincronizarLuchador(estadoP1, p1Team.value[0], 'Jugador 1')
     sincronizarLuchador(estadoP2, p2Team.value[0], 'Jugador 2')
 
-    estadoCombateTexto.value = emparejamientoInicial
-      ? 'Pulsa ¡Pelear! para iniciar la Ronda 1'
-      : '¡Equipos repartidos al azar! Pulsa ¡Pelear! para iniciar la Ronda 1'
+    cargandoEquipos.value = false
+    estadoCombateTexto.value = ''
     bannerKey.value++
   }
 
@@ -147,7 +145,7 @@ export function useBatalla() {
     const p1Gana = p1Atk - p2Def >= p2Atk - p1Def
     const pokemonGanador = p1Gana ? p1 : p2
 
-    // 0.0s: acercamiento / embestida de ambos luchadores
+    // acercamiento / embestida de ambos luchadores
     estadoCombateTexto.value = `¡${p1.name} y ${p2.name} se lanzan al combate!`
     bannerKey.value++
     estadoP1.animacion = 'embestida'
@@ -155,7 +153,7 @@ export function useBatalla() {
     estadoP1.animKey++
     estadoP2.animKey++
 
-    // 0.7s: choque de energía en el centro + sacudida de pantalla
+    // choque de energía en el centro + sacudida de pantalla
     programar(() => {
       sacudida.value = true
       mostrarChoque.value = true
@@ -163,7 +161,7 @@ export function useBatalla() {
       bannerKey.value++
     }, 700)
 
-    // 1.1s: la barra de HP del perdedor baja
+    // la barra de HP del perdedor baja
     programar(() => {
       const perdedorEstado = p1Gana ? estadoP2 : estadoP1
       perdedorEstado.hpPorcentaje = 12
@@ -174,13 +172,13 @@ export function useBatalla() {
       bannerKey.value++
     }, 1100)
 
-    // 1.3s: se oculta el destello del choque
+    // se oculta el destello del choque
     programar(() => {
       mostrarChoque.value = false
       sacudida.value = false
     }, 1300)
 
-    // 1.6s: el perdedor se tambalea, se desvanece y queda eliminado
+    // el perdedor se tambalea, se desvanece y queda eliminado
     programar(() => {
       estadoP1.animacion = 'normal'
       estadoP2.animacion = 'normal'
@@ -195,7 +193,7 @@ export function useBatalla() {
       }
     }, 1600)
 
-    // 2.8s: el ganador brilla y salta
+    // el ganador brilla y salta
     programar(() => {
       if (p1Gana) {
         estadoP1.resultado = 'ganador'
@@ -206,14 +204,13 @@ export function useBatalla() {
       }
     }, 2800)
 
-    // 4.2s: banner anunciando el ganador de la ronda
+    // banner anunciando el ganador de la ronda
     programar(() => {
       estadoCombateTexto.value = `🏆 ¡${pokemonGanador.name} GANA LA RONDA ${ronda.value}!`
       bannerKey.value++
     }, 4200)
 
-    // 4.8s: el ganador se queda en el campo (reiniciado a su estado normal) y
-    // el perdedor envía a su siguiente Pokémon, o termina la partida si ya no le quedan.
+    // el perdedor manda otro Pokémon, o termina la partida si ya no le quedan
     programar(() => {
       peleando.value = false
       if (p1Gana) {
@@ -241,23 +238,26 @@ export function useBatalla() {
     }, 4800)
   }
 
+  // Muestra la pantalla de resultado final
   function mostrarPantallaFinal(jugadorGanador) {
     ganador.value = jugadorGanador
     vista.value = 'final'
   }
 
+  // Abre la ventana con las estadísticas del Pokémon
   function abrirInspector(pokemon) {
     pokemonInspeccionado.value = pokemon
   }
 
+  // Cierra la ventana de estadísticas
   function cerrarInspector() {
     pokemonInspeccionado.value = null
   }
 
   onUnmounted(limpiarTemporizadores)
 
-  // Primer reparto al cargar la app: emparejamiento de demostración (Dragonite vs Pikachu).
-  repartirEquipos(false, true)
+  // Reparte equipos apenas se carga la app
+  repartirEquipos(false)
 
   return {
     p1Team,
@@ -277,11 +277,12 @@ export function useBatalla() {
     pokemonInspeccionado,
     estadoCombateTexto,
     bannerKey,
+    cargandoEquipos,
     estadoP1,
     estadoP2,
     vivosP1,
     vivosP2,
-    sobrevivientes,
+    campeon,
     repartirEquipos,
     pelear,
     abrirInspector,

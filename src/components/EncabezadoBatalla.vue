@@ -65,7 +65,7 @@ defineEmits(['seleccionar'])
   padding: 6px 16px;
   border-radius: 999px;
   background: rgba(8, 20, 14, 0.75);
-  border: 1px solid var(--color-borde-vibrante);
+  border: 1px solid var(--color-borde);
   font-size: 0.85rem;
   white-space: nowrap;
 }

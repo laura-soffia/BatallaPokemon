@@ -1,9 +1,16 @@
 <script setup>
-defineProps({ // posible cambio defineProps
+import { colorDeTipo } from '../utils/colores.js'
+
+defineProps({
   ganadorEtiqueta: { type: String, required: true },
-  sobrevivientes: { type: Array, required: true },
+  pokemon: { type: Object, default: null },
 })
-defineEmits(['nueva-partida']) // posible cambio defineProps
+defineEmits(['nueva-partida'])
+
+// Da el color del tipo para pintar el texto
+function colorTexto(etiqueta) {
+  return colorDeTipo(etiqueta).borde
+}
 </script>
 <template>
   <section class="final">
@@ -11,18 +18,14 @@ defineEmits(['nueva-partida']) // posible cambio defineProps
       <span v-for="n in 8" :key="n" class="confeti" :style="{ left: n * 11 + '%', animationDelay: n * 0.25 + 's' }"></span>
     </div>
 
-    <div class="final__titulo-caja">
-      <h2 class="final__titulo">🏆 ¡{{ ganadorEtiqueta.toUpperCase() }} GANA!</h2>
-    </div>
+    <h2 class="final__titulo">¡{{ ganadorEtiqueta.toUpperCase() }} GANA!</h2>
 
-    <p class="final__subtitulo">Pokémon sobrevivientes</p>
-
-    <div class="final__sobrevivientes">
-      <div v-for="(p, i) in sobrevivientes" :key="p.name" class="sobreviviente">
-        <span v-if="i === 0" class="sobreviviente__corona" aria-label="Campeón">👑</span>
-        <img :src="p.img" :alt="p.name" class="sobreviviente__img" :class="{ 'sobreviviente__img--campeon': i === 0 }" />
-        <span class="sobreviviente__nombre">{{ p.name }}</span>
-      </div>
+    <div v-if="pokemon" class="final__campeon">
+      <h3 class="final__campeon-nombre">{{ pokemon.name }}</h3>
+      <img :src="pokemon.img" :alt="pokemon.name" class="final__campeon-img" />
+      <ul class="final__campeon-tipos">
+        <li v-for="t in pokemon.types" :key="t" :style="{ color: colorTexto(t) }">{{ t }}</li>
+      </ul>
     </div>
 
     <button type="button" class="boton boton--primario" @click="$emit('nueva-partida')">Nueva partida</button>
@@ -82,77 +85,90 @@ defineEmits(['nueva-partida']) // posible cambio defineProps
   }
 }
 
-.final__titulo-caja {
-  padding: 10px 28px;
-  border-radius: 999px;
-  background: rgba(8, 20, 14, 0.85);
-  border: 1px solid var(--color-primario);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-}
-
 .final__titulo {
   margin: 0;
   color: var(--color-primario);
   font-family: var(--fuente-titulo);
-  font-size: 1.6rem;
+  font-size: 2.2rem;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-}
-
-.final__subtitulo {
-  margin: 0;
-  padding: 4px 16px;
-  border-radius: 999px;
-  background: rgba(8, 20, 14, 0.7);
-  border: 1px solid var(--color-borde-vibrante);
-  font-size: 0.8rem;
-  color: var(--color-texto-tenue);
-}
-
-.final__sobrevivientes {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-end;
-  gap: 22px;
+  text-shadow: 0 2px 18px rgba(245, 184, 46, 0.45);
   z-index: 1;
 }
 
-.sobreviviente {
+@media (prefers-reduced-motion: reduce) {
+  .confeti {
+    animation: none;
+  }
+}
+
+.final__campeon {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
+  z-index: 1;
 }
 
-.sobreviviente__corona {
-  font-size: 1.6rem;
+.final__campeon-nombre {
+  margin: 0;
+  font-family: var(--fuente-titulo);
+  font-size: 1.4rem;
+  white-space: nowrap;
 }
 
-.sobreviviente__img {
-  width: 90px;
-  height: 90px;
-  object-fit: contain;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.5));
-}
-
-.sobreviviente__img--campeon {
+.final__campeon-img {
   width: 150px;
   height: 150px;
-  filter: drop-shadow(0 0 24px var(--color-primario));
+  object-fit: contain;
+  animation: flotarCampeon 2.6s var(--ease-natural) infinite;
 }
 
-.sobreviviente__nombre {
-  padding: 3px 14px;
-  border-radius: 999px;
-  background: rgba(8, 20, 14, 0.75);
-  border: 1px solid var(--color-borde);
+@keyframes flotarCampeon {
+  0%,
+  100% {
+    transform: translateY(0);
+    filter: drop-shadow(0 0 18px var(--color-primario));
+  }
+  50% {
+    transform: translateY(-10px);
+    filter: drop-shadow(0 0 28px var(--color-primario));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .final__campeon-img {
+    animation: none;
+  }
+}
+
+.final__campeon-tipos {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.final__campeon-tipos li {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+
+.final__campeon-tipos li:not(:last-child)::after {
+  content: '•';
+  margin-left: 8px;
+  color: var(--color-texto-tenue);
+  font-weight: 400;
 }
 
 .boton {
   padding: 14px 32px;
-  border-radius: 999px;
+  border-radius: 7px;
   border: none;
   background: linear-gradient(90deg, var(--color-primario), var(--color-acento));
   color: var(--color-primario-texto);
@@ -161,16 +177,17 @@ defineEmits(['nueva-partida']) // posible cambio defineProps
   text-transform: uppercase;
   cursor: pointer;
   box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
-  transition: transform 0.15s ease, filter 0.15s ease;
+  transition: transform 0.2s var(--ease-natural), filter 0.2s ease, box-shadow 0.2s var(--ease-natural);
 }
 
 .boton:hover {
-  transform: scale(1.04);
+  transform: translateY(-3px) scale(1.03);
   filter: brightness(1.08);
+  box-shadow: 0 16px 30px rgba(0, 0, 0, 0.45);
 }
 
 .boton:active{
-    transform: scale(0.97);
+    transform: translateY(0) scale(0.97);
 }
 
 </style>
